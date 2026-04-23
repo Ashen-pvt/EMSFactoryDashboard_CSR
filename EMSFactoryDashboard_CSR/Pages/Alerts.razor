@@ -1,0 +1,87 @@
+﻿@page "/alerts"
+@using EMSFactoryDashboard_CSR.Models
+@using EMSFactoryDashboard_CSR.Services
+@inject ApiService Api
+
+<PageTitle>Alerts — EMS Factory Dashboard</PageTitle>
+
+@if (_loading)
+{
+    <div class="flex h-64 items-center justify-center">
+        <div class="space-y-3 text-center">
+            <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-orange-400 border-t-transparent"></div>
+            <p class="text-sm text-gray-500">Loading alerts...</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="space-y-6">
+
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-white">Alert Logs</h1>
+            <p class="mt-1 text-sm text-gray-500">System alerts from machines and inventory</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4">
+            <div class="rounded-lg border border-red-900 bg-gray-900 p-4">
+                <p class="text-xs tracking-widest text-gray-500 uppercase">Critical</p>
+                <p class="mt-1 text-2xl font-bold text-red-400">@_alerts.Count(a => a.Severity == "Critical" && !a.IsResolved)</p>
+            </div>
+            <div class="rounded-lg border border-yellow-900 bg-gray-900 p-4">
+                <p class="text-xs tracking-widest text-gray-500 uppercase">Warning</p>
+                <p class="mt-1 text-2xl font-bold text-yellow-400">@_alerts.Count(a => a.Severity == "Warning" && !a.IsResolved)</p>
+            </div>
+            <div class="rounded-lg border border-gray-800 bg-gray-900 p-4">
+                <p class="text-xs tracking-widest text-gray-500 uppercase">Resolved</p>
+                <p class="mt-1 text-2xl font-bold text-green-400">@_alerts.Count(a => a.IsResolved)</p>
+            </div>
+        </div>
+
+        <div class="rounded-lg border border-gray-800 bg-gray-900 p-5">
+            <h2 class="mb-4 text-sm font-semibold tracking-widest text-gray-300 uppercase">All Alerts</h2>
+            <div class="space-y-3">
+                @foreach (var alert in _alerts)
+                {
+                    <div class="rounded-lg border-l-4 bg-gray-800 p-4
+                        @(alert.IsResolved ? "border-gray-600" :
+                                                   alert.Severity == "Critical" ? "border-red-500" :
+                                                   alert.Severity == "Warning" ? "border-yellow-500" : "border-blue-500")">
+                        <div class="flex items-start justify-between gap-4">
+                            <div class="flex-1">
+                                <div class="mb-1 flex items-center gap-2">
+                                    <span class="rounded px-2 py-0.5 font-mono text-xs
+                                        @(alert.IsResolved ? "bg-gray-700 text-gray-400" :
+                                                                                    alert.Severity == "Critical" ? "bg-red-900 text-red-400" :
+                                                                                    alert.Severity == "Warning" ? "bg-yellow-900 text-yellow-400" : "bg-blue-900 text-blue-400")">
+                                        @(alert.IsResolved ? "Resolved" : alert.Severity)
+                                    </span>
+                                    <span class="text-xs text-gray-500">@alert.Source</span>
+                                </div>
+                                <p class="text-sm text-gray-200">@alert.Message</p>
+                            </div>
+                            <div class="flex-shrink-0 text-right">
+                                <p class="font-mono text-xs text-gray-500">@alert.TriggeredAt.ToString("MMM dd HH:mm")</p>
+                                @if (alert.IsResolved && alert.ResolvedAt.HasValue)
+                                {
+                                    <p class="mt-1 font-mono text-xs text-green-500">Resolved @alert.ResolvedAt.Value.ToString("HH:mm")</p>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _loading = true;
+    private List<AlertLogDto> _alerts = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _alerts = await Api.GetAlertsAsync() ?? new();
+        _loading = false;
+    }
+}

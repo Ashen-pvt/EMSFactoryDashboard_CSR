@@ -1,0 +1,105 @@
+﻿@page "/production"
+@using EMSFactoryDashboard_CSR.Models
+@using EMSFactoryDashboard_CSR.Services
+@inject ApiService Api
+
+<PageTitle>Production — EMS Factory Dashboard</PageTitle>
+
+@if (_loading)
+{
+    <div class="flex h-64 items-center justify-center">
+        <div class="space-y-3 text-center">
+            <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-orange-400 border-t-transparent"></div>
+            <p class="text-sm text-gray-500">Loading production data...</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="space-y-6">
+
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-white">Production Logs</h1>
+            <p class="mt-1 text-sm text-gray-500">Throughput, targets, and quality control metrics</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            <div class="rounded-lg border border-gray-800 bg-gray-900 p-4">
+                <p class="text-xs tracking-widest text-gray-500 uppercase">Total Produced</p>
+                <p class="mt-1 text-2xl font-bold text-white">@_logs.Sum(l => l.UnitsProduced).ToString("N0")</p>
+            </div>
+            <div class="rounded-lg border border-gray-800 bg-gray-900 p-4">
+                <p class="text-xs tracking-widest text-gray-500 uppercase">Total Target</p>
+                <p class="mt-1 text-2xl font-bold text-white">@_logs.Sum(l => l.TargetUnits).ToString("N0")</p>
+            </div>
+            <div class="rounded-lg border border-gray-800 bg-gray-900 p-4">
+                <p class="text-xs tracking-widest text-gray-500 uppercase">Total Defects</p>
+                <p class="mt-1 text-2xl font-bold text-red-400">@_logs.Sum(l => l.DefectCount).ToString("N0")</p>
+            </div>
+            <div class="rounded-lg border border-gray-800 bg-gray-900 p-4">
+                <p class="text-xs tracking-widest text-gray-500 uppercase">Avg Pass Rate</p>
+                @{
+                    var totalProd = _logs.Sum(l => l.UnitsProduced);
+                    var totalPass = _logs.Sum(l => l.PassCount);
+                    var avgPass = totalProd > 0 ? (double)totalPass / totalProd * 100 : 0;
+                }
+                <p class="mt-1 text-2xl @(avgPass >= 95 ? "text-green-400" : avgPass >= 85 ? "text-yellow-400" : "text-red-400") font-bold">
+                    @avgPass.ToString("F1")%
+                </p>
+            </div>
+        </div>
+
+        <div class="rounded-lg border border-gray-800 bg-gray-900 p-5">
+            <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-sm font-semibold tracking-widest text-gray-300 uppercase">All Production Records</h2>
+                <span class="text-xs text-gray-500">@_logs.Count records</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-800">
+                            <th class="pr-4 pb-3 text-left text-xs tracking-wider text-gray-500 uppercase">Machine</th>
+                            <th class="pr-4 pb-3 text-left text-xs tracking-wider text-gray-500 uppercase">Date</th>
+                            <th class="pr-4 pb-3 text-left text-xs tracking-wider text-gray-500 uppercase">Shift</th>
+                            <th class="pr-4 pb-3 text-right text-xs tracking-wider text-gray-500 uppercase">Produced</th>
+                            <th class="pr-4 pb-3 text-right text-xs tracking-wider text-gray-500 uppercase">Target</th>
+                            <th class="pr-4 pb-3 text-right text-xs tracking-wider text-gray-500 uppercase">Pass</th>
+                            <th class="pr-4 pb-3 text-right text-xs tracking-wider text-gray-500 uppercase">Defects</th>
+                            <th class="pb-3 text-right text-xs tracking-wider text-gray-500 uppercase">Pass Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-800">
+                        @foreach (var log in _logs)
+                        {
+                            var rate = log.UnitsProduced > 0 ? (double)log.PassCount / log.UnitsProduced * 100 : 0;
+                            <tr class="transition-colors hover:bg-gray-800">
+                                <td class="py-3 pr-4 text-xs text-gray-300">@log.MachineName</td>
+                                <td class="py-3 pr-4 font-mono text-xs text-gray-400">@log.ShiftDate.ToString("MMM dd")</td>
+                                <td class="py-3 pr-4 text-xs text-gray-400">@log.ShiftName</td>
+                                <td class="py-3 pr-4 text-right font-mono text-xs text-white">@log.UnitsProduced</td>
+                                <td class="py-3 pr-4 text-right font-mono text-xs text-gray-400">@log.TargetUnits</td>
+                                <td class="py-3 pr-4 text-right font-mono text-xs text-green-400">@log.PassCount</td>
+                                <td class="py-3 pr-4 text-right font-mono text-xs text-red-400">@log.DefectCount</td>
+                                <td class="py-3 text-right font-mono text-xs
+                                    @(rate >= 95 ? "text-green-400" : rate >= 85 ? "text-yellow-400" : "text-red-400")">
+                                    @rate.ToString("F1")%
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _loading = true;
+    private List<ProductionLogDto> _logs = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _logs = await Api.GetProductionAsync() ?? new();
+        _loading = false;
+    }
+}

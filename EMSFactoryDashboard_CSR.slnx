@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="EMSFactoryDashboard_CSR.Api/EMSFactoryDashboard_CSR.Api.csproj" Id="cb858274-effc-4300-ba27-fe2e4f1d71ac" />
+  <Project Path="EMSFactoryDashboard_CSR/EMSFactoryDashboard_CSR.csproj" />
+</Solution>

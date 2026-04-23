@@ -1,0 +1,245 @@
+﻿@page "/"
+@using EMSFactoryDashboard_CSR.Models
+@using EMSFactoryDashboard_CSR.Services
+@inject ApiService Api
+
+<PageTitle>Overview — EMS Factory Dashboard</PageTitle>
+
+@if (_loading)
+{
+    <div class="flex h-64 items-center justify-center">
+        <div class="space-y-3 text-center">
+            <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-orange-400 border-t-transparent"></div>
+            <p class="text-sm text-gray-500">Loading dashboard data...</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="space-y-6">
+
+        <!-- Page Header -->
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-white">Factory Overview</h1>
+                <p class="mt-1 text-sm text-gray-500">Real-time production status — SMT Lines 1 & 2</p>
+            </div>
+            <div class="text-right">
+                <p class="text-xs text-gray-500">Data loaded at</p>
+                <p class="font-mono text-sm text-orange-400">@_loadedAt.ToString("HH:mm:ss")</p>
+            </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+
+            <div class="rounded-lg border border-gray-800 bg-gray-900 p-5">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs tracking-widest text-gray-500 uppercase">Machines</p>
+                        <p class="mt-1 text-3xl font-bold text-white">@_machines.Count</p>
+                    </div>
+                    <div class="flex h-10 w-10 items-center justify-center rounded bg-gray-800">
+                        <svg class="h-5 w-5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 flex gap-2 text-xs">
+                    <span class="text-green-400">@_machines.Count(m => m.Status == "Running") Running</span>
+                    <span class="text-gray-600">·</span>
+                    <span class="text-yellow-400">@_machines.Count(m => m.Status == "Idle") Idle</span>
+                    <span class="text-gray-600">·</span>
+                    <span class="text-red-400">@_machines.Count(m => m.Status == "Fault") Fault</span>
+                </div>
+            </div>
+
+            <div class="rounded-lg border border-gray-800 bg-gray-900 p-5">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs tracking-widest text-gray-500 uppercase">Units Today</p>
+                        <p class="mt-1 text-3xl font-bold text-white">@_unitsToday.ToString("N0")</p>
+                    </div>
+                    <div class="flex h-10 w-10 items-center justify-center rounded bg-gray-800">
+                        <svg class="h-5 w-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 text-xs text-gray-500">
+                    Target: <span class="text-gray-300">@_targetToday.ToString("N0")</span>
+                    <span class="ml-2 @(_efficiencyPct >= 90 ? "text-green-400" : _efficiencyPct >= 70 ? "text-yellow-400" : "text-red-400")">
+                        @_efficiencyPct.ToString("F0")% efficiency
+                    </span>
+                </div>
+            </div>
+
+            <div class="rounded-lg border border-gray-800 bg-gray-900 p-5">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs tracking-widest text-gray-500 uppercase">Pass Rate</p>
+                        <p class="mt-1 text-3xl @(_passRate >= 95 ? "text-green-400" : _passRate >= 85 ? "text-yellow-400" : "text-red-400") font-bold">
+                            @_passRate.ToString("F1")%
+                        </p>
+                    </div>
+                    <div class="flex h-10 w-10 items-center justify-center rounded bg-gray-800">
+                        <svg class="h-5 w-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 text-xs text-gray-500">
+                    Defects: <span class="text-red-400">@_defectsToday pcs</span>
+                </div>
+            </div>
+
+            <div class="rounded-lg border border-gray-800 bg-gray-900 p-5">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs tracking-widest text-gray-500 uppercase">Active Alerts</p>
+                        <p class="mt-1 text-3xl @(_activeAlerts.Count > 0 ? "text-red-400" : "text-green-400") font-bold">
+                            @_activeAlerts.Count
+                        </p>
+                    </div>
+                    <div class="flex h-10 w-10 items-center justify-center rounded bg-gray-800">
+                        <svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 text-xs">
+                    <span class="text-red-400">@_activeAlerts.Count(a => a.Severity == "Critical") Critical</span>
+                    <span class="mx-1 text-gray-600">·</span>
+                    <span class="text-yellow-400">@_activeAlerts.Count(a => a.Severity == "Warning") Warning</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Machine Status + Alerts -->
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+
+            <div class="rounded-lg border border-gray-800 bg-gray-900 p-5 xl:col-span-2">
+                <h2 class="mb-4 text-sm font-semibold tracking-widest text-gray-300 uppercase">Machine Status</h2>
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    @foreach (var machine in _machines)
+                    {
+                        <div class="flex items-center justify-between rounded border border-gray-700 bg-gray-800 p-3">
+                            <div class="flex items-center gap-3">
+                                <span class="h-2.5 w-2.5 flex-shrink-0 rounded-full
+                                    @(machine.Status == "Running" ? "bg-green-400" :
+                                                                            machine.Status == "Idle" ? "bg-yellow-400" : "bg-red-400 animate-pulse")">
+                                </span>
+                                <div>
+                                    <p class="text-xs leading-tight font-medium text-white">@machine.MachineName</p>
+                                    <p class="text-xs text-gray-500">Line @machine.LineNumber · @machine.MachineType</p>
+                                </div>
+                            </div>
+                            <span class="rounded px-2 py-0.5 font-mono text-xs
+                                @(machine.Status == "Running" ? "bg-green-900 text-green-400" :
+                                                                    machine.Status == "Idle" ? "bg-yellow-900 text-yellow-400" : "bg-red-900 text-red-400")">
+                                @machine.Status
+                            </span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="rounded-lg border border-gray-800 bg-gray-900 p-5">
+                <h2 class="mb-4 text-sm font-semibold tracking-widest text-gray-300 uppercase">Active Alerts</h2>
+                <div class="space-y-3">
+                    @if (!_activeAlerts.Any())
+                    {
+                        <div class="py-8 text-center text-sm text-gray-600">No active alerts</div>
+                    }
+                    @foreach (var alert in _activeAlerts)
+                    {
+                        <div class="rounded border-l-2 bg-gray-800 p-3
+                            @(alert.Severity == "Critical" ? "border-red-500" :
+                                                           alert.Severity == "Warning" ? "border-yellow-500" : "border-blue-500")">
+                            <div class="flex items-start justify-between gap-2">
+                                <p class="text-xs leading-snug text-gray-300">@alert.Message</p>
+                                <span class="flex-shrink-0 rounded px-1.5 py-0.5 text-xs
+                                    @(alert.Severity == "Critical" ? "bg-red-900 text-red-400" :
+                                                                            alert.Severity == "Warning" ? "bg-yellow-900 text-yellow-400" : "bg-blue-900 text-blue-400")">
+                                    @alert.Severity
+                                </span>
+                            </div>
+                            <p class="mt-1 text-xs text-gray-600">@alert.TriggeredAt.ToString("HH:mm")</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Today's Production Table -->
+        <div class="rounded-lg border border-gray-800 bg-gray-900 p-5">
+            <h2 class="mb-4 text-sm font-semibold tracking-widest text-gray-300 uppercase">Today's Production Logs</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-800">
+                            <th class="pr-4 pb-3 text-left text-xs tracking-wider text-gray-500 uppercase">Machine</th>
+                            <th class="pr-4 pb-3 text-left text-xs tracking-wider text-gray-500 uppercase">Shift</th>
+                            <th class="pr-4 pb-3 text-right text-xs tracking-wider text-gray-500 uppercase">Produced</th>
+                            <th class="pr-4 pb-3 text-right text-xs tracking-wider text-gray-500 uppercase">Target</th>
+                            <th class="pr-4 pb-3 text-right text-xs tracking-wider text-gray-500 uppercase">Defects</th>
+                            <th class="pb-3 text-right text-xs tracking-wider text-gray-500 uppercase">Pass Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-800">
+                        @foreach (var log in _todayLogs)
+                        {
+                            var rate = log.UnitsProduced > 0 ? (double)log.PassCount / log.UnitsProduced * 100 : 0;
+                            <tr class="transition-colors hover:bg-gray-800">
+                                <td class="py-3 pr-4 text-xs text-gray-300">@log.MachineName</td>
+                                <td class="py-3 pr-4 text-xs text-gray-400">@log.ShiftName</td>
+                                <td class="py-3 pr-4 text-right font-mono text-xs text-white">@log.UnitsProduced</td>
+                                <td class="py-3 pr-4 text-right font-mono text-xs text-gray-400">@log.TargetUnits</td>
+                                <td class="py-3 pr-4 text-right font-mono text-xs text-red-400">@log.DefectCount</td>
+                                <td class="py-3 text-right font-mono text-xs
+                                    @(rate >= 95 ? "text-green-400" : rate >= 85 ? "text-yellow-400" : "text-red-400")">
+                                    @rate.ToString("F1")%
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+}
+
+@code {
+    private bool _loading = true;
+    private DateTime _loadedAt;
+    private List<MachineDto> _machines = new();
+    private List<AlertLogDto> _activeAlerts = new();
+    private List<ProductionLogDto> _todayLogs = new();
+
+    private int _unitsToday, _targetToday, _defectsToday;
+    private double _efficiencyPct, _passRate;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _machines = await Api.GetMachinesAsync() ?? new();
+        _activeAlerts = await Api.GetActiveAlertsAsync() ?? new();
+        _todayLogs = await Api.GetTodayProductionAsync() ?? new();
+
+        _unitsToday = _todayLogs.Sum(l => l.UnitsProduced);
+        _targetToday = _todayLogs.Sum(l => l.TargetUnits);
+        _defectsToday = _todayLogs.Sum(l => l.DefectCount);
+        _efficiencyPct = _targetToday > 0 ? (double)_unitsToday / _targetToday * 100 : 0;
+
+        var totalPass = _todayLogs.Sum(l => l.PassCount);
+        _passRate = _unitsToday > 0 ? (double)totalPass / _unitsToday * 100 : 0;
+
+        _loadedAt = DateTime.Now;
+        _loading = false;
+    }
+}
